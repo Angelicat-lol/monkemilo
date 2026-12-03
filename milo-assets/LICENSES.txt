@@ -1,0 +1,4 @@
+yamnet.tflite — YAMNet audio classifier by Google, Apache License 2.0
+wasm/*        — MediaPipe Tasks Audio runtime by Google, Apache License 2.0 (@mediapipe/tasks-audio 0.10.20)
+Optional: milo_companion.html works without this folder by loading the same files from
+cdn.jsdelivr.net and storage.googleapis.com. Keep this folder next to the page to self-host them.
