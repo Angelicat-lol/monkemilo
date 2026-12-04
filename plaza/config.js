@@ -4,8 +4,8 @@
 // The anon key is meant to be public; the database rules in supabase-setup.sql
 // make sure people can only edit their own Mii.
 window.AVATAR_LOBBY_CONFIG = {
-  supabaseUrl: '',      // e.g. 'https://abcdxyz.supabase.co'
-  supabaseAnonKey: '',  // the "anon public" / publishable key
+  supabaseUrl: 'https://ugnorimnwakstegivbrs.supabase.co',   
+  supabaseAnonKey: 'sb_publishable_YH-YG92iPaB9chn8w2SPEw_YnH9EOPQ',
   title: 'Mii Plaza',   // name shown at the top
   maxInLobby: 40,       // most recently active Miis shown
 
