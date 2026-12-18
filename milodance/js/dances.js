@@ -15,6 +15,7 @@ export const clipOf = {};   // dance name → animation clip it plays (if any)
 export const speedOf = {};  // dance name → clip playback speed
 export const loaded = [];   // names of animations that loaded
 export const failed = [];   // { name, reason } for animations that didn't
+const library = [];         // loaded clips, kept so other characters (the plaza's Miis) can use them too
 
 export const energyOf = (name) => MOVE_ENERGY[name] ?? 2;
 export const exists = (name) => !!MOVES[name];
@@ -34,6 +35,7 @@ export async function loadAnimations(rig) {
       } else if (a.file) {
         clip = await loadAnimationFile(rig, FILES.animationsFolder + a.file.split("/").map(encodeURIComponent).join("/"), a.take);
       } else throw new Error("needs a file or a clip");
+      library.push({ name: a.name, clip: clip.clone(), inPlace: a.inPlace !== false });
       addClip(rig, a.name, clip, { inPlace: a.inPlace !== false });
       register(a);
       loaded.push(a.name);
@@ -42,6 +44,11 @@ export async function loadAnimations(rig) {
       console.warn(`Milo: skipped animation "${a.name}": ${e.message || e}`);
     }
   }
+}
+
+// Give another character with Milo's bone names (the plaza's 3D Miis) every loaded animation.
+export function attachClips(rig) {
+  for (const l of library) addClip(rig, l.name, l.clip.clone(), { inPlace: l.inPlace });
 }
 
 function register(a) {

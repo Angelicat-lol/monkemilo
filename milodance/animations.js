@@ -1,33 +1,24 @@
-/* =====================================================================
-   MILO DANCE — ANIMATIONS
-   Real animation clips Milo can dance, on top of the code-made moves.
-
-   TO ADD ONE:
-     1. Make or download the animation for Milo (Meshy "Animate", or
-        Mixamo with Milo uploaded) and export it as .glb or .fbx.
-     2. Put the file in the  milodance/animations/  folder.
-     3. Add a line below, e.g.
-          { name: "hip hop dance", file: "hip-hop.glb", genres: ["hiphop", "pop"], energy: 2.5 },
-
-   FIELDS
-     name     what it's called in the gear menu (must be unique)
-     file     the file in milodance/animations/   — OR —
-     clip     the name of an animation already inside milo.glb
-     genres   which genres can pick it, e.g. ["hiphop", "pop"]; "all" for every genre; [] for menu only
-     energy   0 calm … 3 wild (Milo matches it to the song's energy)
-     speed    playback speed (1 = normal). It also follows the song's tempo a little.
-     inPlace  true (default) keeps Milo on his spot even if the clip walks around
-     take     (optional) if the file holds several animations, the name of the one to use
-
-   If a file is missing or doesn't fit Milo's bones, it's skipped and the
-   page carries on (the reason shows in the browser console, F12).
-   Type  milo.animations  in the console to see what loaded.
-   ===================================================================== */
 
 export const ANIMATIONS = [
-  // Built into milo.glb (from Meshy)
   { name: "all night dance", clip: "All_Night_Dance", genres: ["electronic", "hiphop", "pop", "latin", "rnb", "funk", "world"], energy: 2.5 },
   { name: "run",             clip: "Running",         genres: [], energy: 3, speed: 1.15 },
   { name: "walk",            clip: "Walking",         genres: ["folk", "ambient", "classical", "country", "blues"], energy: 1 },
 
+  // From Mixamo (files in milodance/animations/)
+  { name: "roblok",          file: "roblok.fbx",                  genres: ["hiphop", "pop", "funk", "rnb"],             energy: 2.5 },
+  { name: "hip hop",         file: "Hip_Hop_Dancing.fbx",         genres: ["hiphop", "rnb", "pop"],                     energy: 2.5 },
+  { name: "step hip hop",    file: "Step_Hip_Hop_Dance.fbx",      genres: ["hiphop", "electronic"],                     energy: 2.5 },
+  { name: "snake hip hop",   file: "Snake_Hip_Hop_Dance.fbx",     genres: ["hiphop", "rnb", "reggae"],                  energy: 2 },
+  { name: "booty hip hop",   file: "Booty_Hip_Hop_Dance.fbx",     genres: ["hiphop", "rnb", "pop"],                     energy: 2.5 },
+  { name: "twerk",           file: "Dancing_Twerk.fbx",           genres: ["hiphop", "rnb", "electronic", "latin"],     energy: 2.5 },
+  { name: "brooklyn uprock", file: "Brooklyn_Uprock.fbx",         genres: ["hiphop", "funk"],                           energy: 2.5 },
+  { name: "uprock 2",        file: "Breakdance_Uprock_Var_2.fbx", genres: ["hiphop", "funk"],                           energy: 2.5 },
+  { name: "breakdance 1990", file: "Breakdance_1990.fbx",         genres: ["hiphop", "electronic", "funk"],             energy: 3 },
+  { name: "flair",           file: "Flair.fbx",                   genres: ["hiphop", "electronic"],                     energy: 3 },
+  { name: "gangnam style",   file: "Gangnam_Style.fbx",           genres: ["pop", "electronic", "world"],               energy: 3 },
+  { name: "silly dance",     file: "Silly_Dancing.fbx",           genres: ["pop", "funk", "country", "reggae", "world"], energy: 2 },
+  { name: "maraschino step", file: "Dancing_Maraschino_Step.fbx", genres: ["pop", "funk", "jazz"],                      energy: 2 },
+  { name: "swing",           file: "Swing_Dancing.fbx",           genres: ["jazz", "blues", "rock", "country"],         energy: 2 },
+  { name: "rumba",           file: "Rumba_Dancing.fbx",           genres: ["latin", "world", "rnb"],                    energy: 1.5 },
+  { name: "sexy",            file: "sexy.fbx",                    genres: ["rnb", "latin", "pop"],                      energy: 1.5 },
 ];

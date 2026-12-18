@@ -58,7 +58,7 @@ export function setupRig(gltf) {
     const q0b = new THREE.Quaternion(), q0p = new THREE.Quaternion();
     W.decompose(new THREE.Vector3(), q0b, new THREE.Vector3());
     P.decompose(new THREE.Vector3(), q0p, new THREE.Vector3());
-    return { bone: b, key: keyOf.get(b) || null, restPos: pos, restQuat: q, restScale: s, q0b, q0pInv: q0p.invert(),
+    return { bone: b, key: keyOf.get(b) || null, restPos: pos, restQuat: q, restScale: s, q0b, q0pInv: q0p.invert(), restW: W.clone(), parentW: P.clone(),
       procQ: new THREE.Quaternion(), procP: new THREE.Vector3() };
   });
   const restByKey = new Map(list.map((e) => [boneKey(e.bone.name), e]));
@@ -105,44 +105,129 @@ export async function loadAnimationFile(rig, url, clipName) {
   return retarget(rig, src, sceneRoot);
 }
 
-// Adapt a clip made for a similar (Mixamo-style) skeleton to Milo's bones:
-// match bones by name, then apply each bone's motion relative to its rest pose.
+// Adapt a clip made for another humanoid skeleton (Mixamo, Meshy, ...) to Milo's bones.
+// Bones are matched by name. The motion is copied in WORLD space: each source bone's
+// turn away from its rest pose is applied to Milo's matching bone, after lining up
+// the two rest poses (T-pose vs A-pose, bones pointing different ways, cm vs m).
+// This keeps legs and arms pointing the same way as in the original animation, even
+// though Mixamo's and Meshy's bones have different local axes.
+const FPS = 30;
 function retarget(rig, clip, srcRoot) {
-  const srcRest = new Map();
   srcRoot.updateMatrixWorld(true);
-  srcRoot.traverse((o) => { if (o.isBone || o.type === "Bone" || /mixamorig/i.test(o.name)) srcRest.set(boneKey(o.name), o); });
+
+  // --- the source skeleton and its rest pose (bind pose if it has a skin) ---
+  const src = new Map();                                   // key -> bone
+  srcRoot.traverse((o) => { if (o.isBone || o.type === "Bone" || /mixamorig/i.test(o.name)) { const k = boneKey(o.name); if (!src.has(k)) src.set(k, o); } });
+  const srcRestW = new Map();                              // bone -> world matrix at rest
+  src.forEach((b) => srcRestW.set(b, b.matrixWorld.clone()));
+  srcRoot.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    o.skeleton.bones.forEach((b, i) => { if (srcRestW.has(b)) srcRestW.set(b, o.skeleton.boneInverses[i].clone().invert()); });
+  });
+
+  // --- Milo's bones that have a match, parents first ---
+  const depth = (b) => { let d = 0; for (let p = b.parent; p; p = p.parent) d++; return d; };
+  const all = rig.list.slice().sort((a, b) => depth(a.bone) - depth(b.bone));
+  const matched = all.filter((e) => src.has(boneKey(e.bone.name)));
+  if (!matched.length) throw new Error("none of the animation's bones match Milo's");
+  const entryOf = new Map(all.map((e) => [e.bone, e]));
+
+  const posOf = (m) => new THREE.Vector3().setFromMatrixPosition(m);
+  const rotOf = (m) => { const q = new THREE.Quaternion(); m.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; };
+  const tRest = (k) => { const e = rig.restByKey.get(k); return e ? posOf(e.restW) : null; };
+  const sRest = (k) => (src.has(k) ? posOf(srcRestW.get(src.get(k))) : null);
+
+  // --- turn the source's world so it faces the same way as Milo (up and left-right) ---
+  const frame = (get) => {
+    const hips = get("hips"), top = get("head") || get("neck") || get("spine2") || get("spine1") || get("spine");
+    const l = get("leftupleg") || get("leftarm"), r = get("rightupleg") || get("rightarm");
+    if (!hips || !top || !l || !r) return null;
+    const up = top.clone().sub(hips).normalize();
+    const side = l.clone().sub(r); side.addScaledVector(up, -side.dot(up)).normalize();
+    const fwd = new THREE.Vector3().crossVectors(side, up).normalize();
+    return new THREE.Matrix4().makeBasis(side, up, fwd);
+  };
+  const fS = frame(sRest), fT = frame(tRest);
+  const G = new THREE.Quaternion();                        // source world -> Milo world
+  if (fS && fT) G.setFromRotationMatrix(fT.clone().multiply(fS.clone().transpose()));
+  const Gm = new THREE.Matrix4().makeRotationFromQuaternion(G);
+
+  // --- per bone: line up the rest poses (where each bone points) ---
+  const CHILD = { hips: ["spine"], spine: ["spine1", "spine2", "neck"], spine1: ["spine2", "neck"], spine2: ["neck", "head"], neck: ["head"],
+    leftshoulder: ["leftarm"], leftarm: ["leftforearm"], leftforearm: ["lefthand"], leftupleg: ["leftleg"], leftleg: ["leftfoot"], leftfoot: ["lefttoebase"],
+    rightshoulder: ["rightarm"], rightarm: ["rightforearm"], rightforearm: ["righthand"], rightupleg: ["rightleg"], rightleg: ["rightfoot"], rightfoot: ["righttoebase"] };
+  const info = matched.map((e) => {
+    const k = boneKey(e.bone.name), sb = src.get(k);
+    const qS0 = G.clone().multiply(rotOf(srcRestW.get(sb)));    // source rest, in Milo's world
+    const qT0 = rotOf(e.restW);
+    let align = new THREE.Quaternion();
+    for (const c of CHILD[k] || []) {
+      const ts = tRest(c), ss = sRest(c);
+      if (!ts || !ss) continue;
+      const dT = ts.sub(posOf(e.restW)).normalize();
+      const dS = ss.sub(posOf(srcRestW.get(sb))).applyQuaternion(G).normalize();
+      if (dT.lengthSq() > 0.5 && dS.lengthSq() > 0.5) align.setFromUnitVectors(dT, dS);
+      break;
+    }
+    // Milo's rest turned to point like the source's rest, expressed relative to the source's rest
+    const off = qS0.clone().invert().multiply(align).multiply(qT0);
+    return { e, k, sb, off, times: [], q: [], p: [] };
+  });
+
+  // hips height, to scale the hip movement to Milo's size
+  const hipT = tRest("hips"), hipS = sRest("hips");
+  const sRestG = (k) => { const p = sRest(k); return p && p.applyQuaternion(G); };
+  const footY = (get) => { const y = Math.min(...["leftfoot", "rightfoot", "lefttoebase", "righttoebase"].map(get).filter(Boolean).map((p) => p.y)); return isFinite(y) ? y : 0; };
+  const hT = hipT ? hipT.y - footY(tRest) : 1;
+  const hS = hipS ? sRestG("hips").y - footY(sRestG) : 1;
+  const hipScale = Math.abs(hS) > 1e-6 ? hT / hS : 1;
+  const hipSrcRest = hipS ? hipS.clone() : new THREE.Vector3();
+
+  // --- play the source animation and copy each frame onto Milo ---
+  const mixer = new THREE.AnimationMixer(srcRoot);
+  mixer.clipAction(clip).play();
+  const n = Math.max(2, Math.round(clip.duration * FPS) + 1);
+  const worldNow = new Map();                              // Milo bone -> world matrix this frame
+  const m4 = new THREE.Matrix4(), qW = new THREE.Quaternion(), qP = new THREE.Quaternion(), v = new THREE.Vector3();
+  const infoOf = new Map(info.map((i) => [i.e, i]));
+  for (let f = 0; f < n; f++) {
+    const t = Math.min(clip.duration, f / FPS);
+    mixer.setTime(t);
+    srcRoot.updateMatrixWorld(true);
+    worldNow.clear();
+    for (const e of all) {
+      const parentW = (e.bone.parent && worldNow.get(e.bone.parent)) || e.parentW;
+      const i = infoOf.get(e);
+      if (!i) {                                            // no match: stays in its rest pose under its parent
+        worldNow.set(e.bone, parentW.clone().multiply(m4.compose(e.restPos, e.restQuat, e.restScale)));
+        continue;
+      }
+      // world rotation = (source now, in Milo's world) · offset
+      qW.copy(G).multiply(rotOf(i.sb.matrixWorld)).multiply(i.off);
+      qP.copy(rotOf(parentW)).invert();
+      const local = qP.clone().multiply(qW).normalize();
+      let pos = e.restPos;
+      if (i.k === "hips") {                                // hip movement, in Milo's size and direction
+        v.setFromMatrixPosition(i.sb.matrixWorld).sub(hipSrcRest).applyQuaternion(G).multiplyScalar(hipScale);
+        const wp = posOf(e.restW).add(v);
+        pos = wp.applyMatrix4(parentW.clone().invert());
+        i.p.push(pos.x, pos.y, pos.z);
+      }
+      // keep quaternions continuous (no flips between frames)
+      const L = i.q.length;
+      if (L && local.x * i.q[L - 4] + local.y * i.q[L - 3] + local.z * i.q[L - 2] + local.w * i.q[L - 1] < 0) local.set(-local.x, -local.y, -local.z, -local.w);
+      i.q.push(local.x, local.y, local.z, local.w);
+      i.times.push(t);
+      worldNow.set(e.bone, new THREE.Matrix4().compose(pos, local, e.restScale).premultiply(parentW));
+    }
+  }
+  mixer.stopAllAction(); mixer.uncacheRoot(srcRoot);
 
   const tracks = [];
-  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qs = new THREE.Quaternion();
-  for (const t of clip.tracks) {
-    const dot = t.name.lastIndexOf(".");
-    const node = t.name.slice(0, dot), prop = t.name.slice(dot + 1);
-    const k = boneKey(node.split("/").pop());
-    const target = rig.restByKey.get(k);
-    if (!target) continue;                          // bone Milo doesn't have
-    const srcBone = srcRest.get(k);
-    const v = t.values.slice();
-
-    if (prop === "quaternion") {
-      // Milo = MiloRest · inverse(SourceRest) · Source
-      if (srcBone) {
-        qb.copy(srcBone.quaternion).invert();
-        for (let i = 0; i < v.length; i += 4) {
-          qs.fromArray(v, i);
-          qa.copy(target.restQuat).multiply(qb).multiply(qs).normalize().toArray(v, i);
-        }
-      }
-      tracks.push(new THREE.QuaternionKeyframeTrack(target.bone.name + ".quaternion", t.times, v));
-    } else if (prop === "position" && k === "hips") {
-      // scale the hip movement to Milo's size
-      const srcLen = srcBone ? srcBone.position.length() : 0, dstLen = target.restPos.length();
-      const s = srcLen > 1e-6 ? dstLen / srcLen : 1;
-      for (let i = 0; i < v.length; i++) v[i] *= s;
-      tracks.push(new THREE.VectorKeyframeTrack(target.bone.name + ".position", t.times, v));
-    }
-    // other positions and scales are skipped: they'd stretch Milo's proportions
+  for (const i of info) {
+    tracks.push(new THREE.QuaternionKeyframeTrack(i.e.bone.name + ".quaternion", i.times, i.q));
+    if (i.p.length) tracks.push(new THREE.VectorKeyframeTrack(i.e.bone.name + ".position", i.times, i.p));
   }
-  if (!tracks.length) throw new Error("none of the animation's bones match Milo's");
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
 

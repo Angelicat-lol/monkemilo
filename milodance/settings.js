@@ -91,7 +91,6 @@ export const SENSITIVITY = { quiet: 0.2, music: 0.3, startle: 0.25 };
 export const FILES = {
   model: "milodance/milo.glb",               // Milo, rigged, with his built-in animations
   animationsFolder: "milodance/animations/", // where drop-in animation files live
-  // The AI genre model. "milo-assets" next to the page is tried first, then Google's servers.
   aiWasm: ["milo-assets/wasm", "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@0.10.20/wasm"],
   aiModel: ["milo-assets/yamnet.tflite", "https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite"],
 };

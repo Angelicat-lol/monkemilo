@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="shortcut icon" href="/assets/images/milo.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mii Creator</title>
+  <style>
+    @font-face { font-family: 'WiiFont'; src: url('/fonts/contm.ttf') format('truetype'); font-display: swap; }
+    * { cursor: url("/assets/images/Wii Cursor.cur"), auto !important; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; padding: 20px 16px 40px;
+      background: #e8ede8; color: #555;
+      font-family: 'WiiFont', 'Arial Rounded MT Bold', sans-serif;
+      display: flex; flex-direction: column; align-items: center; gap: 22px;
+    }
+    .controls { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+
+    /* the site's Wii button */
+    .button {
+      width: 150px; text-align: center; border-radius: 2rem; display: inline-block; padding: 1rem;
+      position: relative; overflow: hidden; z-index: 1; isolation: isolate; text-decoration: none; color: #222;
+      font: inherit; font-size: 15px;
+      box-shadow: 2px 2px 10px 2px rgba(0, 0, 0, 0.08); border: 2.6px solid skyblue; background: #dae3e5;
+      transition: transform .1s ease, box-shadow .15s;
+    }
+    .button::before { content: ""; width: 94%; left: 0; top: 0; border-radius: 2rem; height: 40%; background: #ebecee; position: absolute; z-index: -1; }
+    .button::after { content: ""; width: 54%; left: 0; top: 0; border-radius: 2rem; height: 100%; background: #ebecee; position: absolute; z-index: -1; }
+    .button:hover { box-shadow: 0 0 0 4px rgba(135, 206, 235, .45), 2px 2px 10px 2px rgba(0, 0, 0, 0.08); }
+    .button:active { transform: scale(.97); }
+    .button.small { width: auto; min-width: 120px; padding: .65rem 1.1rem; font-size: 14px; }
+
+    /* the editor, in the same frame as the Mii page. It scales to the screen, up to --max-width. */
+    .mc-frame {
+      --max-width: 640px;               /* the editor's own size; raise it for a bigger editor on large screens */
+      width: 100%; max-width: calc(var(--max-width) + 12px);
+      border: 6px solid #cbd2cb; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); background: #000;
+    }
+    #mc-editor { width: 100%; aspect-ratio: 640 / 500; position: relative; }
+    .mc-player { display: block; width: 100%; height: 100%; }
+
+    .panel {
+      width: 100%; max-width: 652px; background: #fff; border: 3px solid #cbd2cb; border-radius: 16px;
+      padding: 14px 18px; box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
+    }
+    .panel h3 { margin: 0 0 10px; font-size: 17px; font-weight: normal; color: #444; border-bottom: 2px dashed #cbd2cb; padding-bottom: 8px; }
+    .panel h3 b { font-weight: normal; color: #2b7fae; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .msg { margin: 10px 0 0; text-align: center; font-size: 14px; color: #2b7fae; }
+    .credits { max-width: 652px; text-align: center; font-size: 12px; color: #8a8f8a; line-height: 1.6; }
+    .credits a { color: #6a8fa5; }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <a href="index.html" class="button">Home</a>
+  </div>
+
+  <div class="mc-frame"><div id="mc-editor"></div></div>
+
+  <section class="panel">
+    <h3>Your Mii: <b id="mc-name">…</b></h3>
+    <div class="row">
+      <button type="button" class="button small" id="mc-copy">Copy Mii URL</button>
+      <button type="button" class="button small" id="mc-download">Download .mii</button>
+      <button type="button" class="button small" id="mc-open">Open a Mii file</button>
+      <button type="button" class="button small" id="mc-paste">Paste a Mii URL</button>
+      <button type="button" class="button small" id="mc-new-boy">New boy</button>
+      <button type="button" class="button small" id="mc-new-girl">New girl</button>
+    </div>
+    <input type="file" id="mc-file" accept=".mii,.xml,.miigx,.rcd,.bin" hidden>
+    <p class="msg" id="mc-status" hidden></p>
+  </section>
+
+  <p class="credits">
+    Mii Editor by <a href="https://web.archive.org/web/20080331124254/http://www.miieditor.com/" target="_blank" rel="noopener">senocular</a> (2008),
+    brought back by <a href="https://mii-editor.nekoweb.org/" target="_blank" rel="noopener">mii-editor.nekoweb.org</a>,
+    played with <a href="https://ruffle.rs/" target="_blank" rel="noopener">Ruffle</a>.
+    Not affiliated with Nintendo.
+  </p>
+
+  <audio id="click-sound" src="/assets/audios/click.wav" preload="auto"></audio>
+  <script>
+    // Wii hover sound on the buttons, like the other pages
+    (function () {
+      var s = document.getElementById('click-sound');
+      document.querySelectorAll('.button').forEach(function (b) {
+        b.addEventListener('mouseenter', function () { s.currentTime = 0; s.play().catch(function () {}); });
+      });
+    })();
+  </script>
+  <script src="miicreator/creator.js"></script>
+</body>
+</html>

@@ -1,8 +1,4 @@
-/* =====================================================================
-   MILO DANCE — LOOK
-   Colours, font, buttons and layout. Paths here are relative to this
-   file (so ../fonts means the "fonts" folder next to milodance.html).
-   ===================================================================== */
+
 @font-face { font-family: 'WiiFont'; src: url('../fonts/contm.ttf') format('truetype'); font-display: swap; }
 :root {
   --wii-bg: #e8ede8; --wii-line: #cbd2cb; --wii-blue: skyblue; --wii-btn: #dae3e5; --wii-shine: #ebecee;

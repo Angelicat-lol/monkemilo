@@ -69,7 +69,7 @@
   cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
 }
 .al-sky {
-  position: absolute; inset: 0 0 64% 0; overflow: hidden;
+  position: absolute; inset: 0 0 calc(100% - var(--al-horizon, 36%)) 0; overflow: hidden;
   background: linear-gradient(to bottom, #d8f0fb, #f3fbff);
 }
 .al-cloud {
@@ -86,7 +86,7 @@
 @keyframes al-drift { from { left: -140px; } to { left: 105%; } }
 
 .al-floor {
-  position: absolute; inset: 36% 0 0 0; overflow: hidden;
+  position: absolute; inset: var(--al-horizon, 36%) 0 0 0; overflow: hidden;
   perspective: 520px; perspective-origin: 50% 0;
   background: linear-gradient(to bottom, #eef3f6, #fff 45%, #f4f4f4);
 }
@@ -137,7 +137,8 @@
 }
 .al-body[data-expr="normal"] .al-face-normal,
 .al-body[data-expr="smile"] .al-face-smile,
-.al-body[data-expr="blink"] .al-face-blink { display: block; }
+.al-body[data-expr="blink"] .al-face-blink,
+.al-body[data-expr="surprise"] .al-face-surprise { display: block; }
 .al-shadow {
   position: absolute; left: 50%; bottom: -4px; width: 44px; height: 11px; margin-left: -22px;
   background: radial-gradient(closest-side, rgba(40, 70, 90, .32), rgba(40, 70, 90, 0));
@@ -183,13 +184,18 @@
 
 /* ---------- My Mii: editor + save box ---------- */
 .al-mine { display: flex; gap: 18px; padding: 18px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+/* The Mii editor (miicreator/creator.js): 640 x 500 inside the 6px frame. It shrinks to fit
+   small screens; raise the width (652px = 640 + the frame) for a bigger editor on large screens. */
 .al-editor {
-  width: 640px; height: 500px; max-width: 100%;
+  position: relative; width: 652px; max-width: 100%; aspect-ratio: 652 / 512;
   border-radius: 1.4rem; overflow: hidden; border: 2.4px solid #ccc; background: #000;
 }
-/* The editor is a whole web page; show only the editor part of it. */
-.al-editor-crop { position: relative; width: 640px; height: 500px; overflow: hidden; }
-.al-editor iframe { position: absolute; left: -230px; top: -181px; width: 1100px; height: 760px; border: 0; }
+.al-editor-loading { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #cfe; font-size: 18px; line-height: 1.6; }
+/* "Have a Mii URL or a .mii file?" */
+.al-more { font-size: 13px; color: #777; }
+.al-more summary { cursor: pointer; padding: 2px 0; }
+.al-more-row { display: flex; gap: 8px; margin-top: 8px; }
+.al-more-row .al-code { flex: 1; min-width: 0; font-size: 14px; padding: 8px 12px; }
 .al-save {
   flex: 1; min-width: 260px; max-width: 380px;
   display: flex; flex-direction: column; gap: 12px;
@@ -412,10 +418,374 @@
 /* Milo's dances are posed from the script, frame by frame */
 .al-milo-dancing .al-body { animation: none !important; transition: none; }
 
-/* ---------- Milo, the 3D dancing dog ---------- */
-.al-milo .al-body img { display: none !important; }
-.al-milo-canvas {
-  position: absolute; left: -35px; bottom: -9px; width: 150px; height: 196px;
-  pointer-events: none;
+/* ---------- 3D Miis and Milo (drawn by milodance/js/plaza-3d.js) ---------- */
+/* the see-through 3D layer sits under the name tags and speech bubbles */
+.al-stage3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* with a 3D body, the flat picture stays (invisible) only so the Mii can still be clicked */
+.al-3d .al-sprite { opacity: 0; }
+.al-3d .al-body { animation: none !important; }
+.al-3d .al-shadow { display: none; }
+/* the Mii's own head picture on the 3D body: one of 8 angles (--hf) from a vertical strip */
+.al-head3d {
+  position: absolute; left: 0; top: 0; width: var(--hs, 62px); height: var(--hs, 62px);
+  overflow: hidden; pointer-events: none; transform-origin: 50% 75%;
 }
+.al-head3d img { position: absolute; left: 0; top: calc(var(--hf, 0) * -100%); width: 100%; height: 800%; display: none; }
+.al-head3d[data-expr="normal"] .al-face-normal,
+.al-head3d[data-expr="smile"] .al-face-smile,
+.al-head3d[data-expr="blink"] .al-face-blink { display: block; }
 .al-milo .al-tag { border-color: #c8a24a; }
+
+/* ---------- one Mii on all your devices (link codes) ---------- */
+.al-link { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.al-link h3 { font-size: 17px; }
+.al-link p { margin: 0; font-size: 13px; color: #777; line-height: 1.45; }
+.al-link-give, .al-link-take { display: flex; flex-direction: column; gap: 8px; }
+.al-link-row { display: flex; gap: 8px; }
+.al-link-input {
+  flex: 1; min-width: 0; font: inherit; font-size: 15px; letter-spacing: 1px; text-transform: uppercase;
+  color: #333; padding: 8px 12px; border: 2px solid var(--al-line); border-radius: 8px; outline: none; background: #fff;
+}
+.al-link-input:focus { border-color: var(--al-accent); }
+.al-btn.al-small { padding: 8px 16px; font-size: 14px; }
+.al-link-code {
+  font-size: 26px; letter-spacing: 3px; text-align: center; padding: 8px; color: #2b7fae;
+  border: 2.6px dashed var(--al-accent); border-radius: 12px; background: #f3fbff; user-select: all;
+}
+.al-link-msg:empty { display: none; }
+.al-link-msg { color: #2b7fae !important; }
+/* "make a Mii first": the My Mii tab button gives a little bounce */
+.al-nav button.al-nudge { animation: al-nudge .6s ease; }
+@keyframes al-nudge {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-5px) scale(1.06); box-shadow: 0 0 0 5px rgba(52, 168, 221, .45); }
+  60% { transform: translateY(1px); }
+}
+.al-head-single img { height: 100%; top: 0; }
+.al-3d .al-tag { top: -18px; }
+
+/* ==================================================================
+   PLAZA TOOLS: grabbing Miis, Line up / Mingle, zoom, music
+   (same Wii buttons and grey frames as the rest of the plaza)
+   ================================================================== */
+.al-world { position: absolute; inset: 0; transform-origin: 50% 62%; transition: transform .45s cubic-bezier(.3, 1.2, .5, 1); }
+.al-hint { top: 12px; bottom: auto; }
+
+/* names only when you point at a Mii (namesOnHover: true) */
+.al-names-hover .al-tag { opacity: 0; transition: opacity .2s; }
+.al-names-hover .al-me .al-tag, .al-names-hover .al-hover .al-tag, .al-names-hover .al-held .al-tag { opacity: 1; }
+
+/* picked up: dangling from the pointer by the head */
+.al-held .al-sprite { transform-origin: 50% 8%; transition: none; }
+.al-held .al-body { animation: al-kick .35s ease-in-out infinite alternate !important; }
+@keyframes al-kick { from { transform: scale(1, 1.03) rotate(-3deg); } to { transform: scale(.98, 1.05) rotate(3deg); } }
+.al-grabbing, .al-grabbing * { cursor: grabbing; }
+
+/* the tool bar at the bottom of the plaza */
+.al-dock {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5000;
+  display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+  background: rgba(255, 255, 255, .92); border: 2.6px solid var(--al-line); border-radius: 99px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+}
+.al-dock-group { position: relative; }
+.al-dock-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; isolation: isolate; overflow: hidden;
+  padding: 7px 16px; border-radius: 2rem; border: 2.6px solid var(--al-accent); color: #222;
+  background: var(--al-wii-btn); font-size: 14px; box-shadow: 2px 2px 10px 2px rgba(0, 0, 0, 0.08);
+  transition: transform .1s, box-shadow .15s;
+}
+.al-dock-btn::before { content: ''; position: absolute; left: 0; top: 0; width: 94%; height: 40%; border-radius: 2rem; background: var(--al-wii-shine); z-index: -1; }
+.al-dock-btn::after { content: ''; position: absolute; left: 0; top: 0; width: 54%; height: 100%; border-radius: 2rem; background: var(--al-wii-shine); z-index: -1; }
+.al-dock-btn:hover:not(:disabled) { box-shadow: 0 0 0 3px rgba(135, 206, 235, .45), 2px 2px 10px 2px rgba(0, 0, 0, 0.08); }
+.al-dock-btn:active:not(:disabled) { transform: scale(.95); }
+.al-dock-btn:disabled { opacity: .4; }
+.al-dock-btn.al-on { border-color: #34a8dd; box-shadow: 0 0 0 4px rgba(52, 168, 221, .35); }
+.al-dock-btn em { font-style: normal; }
+.al-dock-btn.al-round { width: 38px; height: 38px; padding: 0; justify-content: center; }
+.al-dock-sep { width: 2px; height: 24px; border-radius: 2px; background: var(--al-line); }
+.al-ico { display: none; }
+.al-round .al-ico { display: inline; font-size: 20px; line-height: 1; }
+
+/* the Line up menu, popping up above the bar */
+.al-menu {
+  position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%);
+  display: grid; gap: 2px; min-width: 170px; padding: 8px;
+  background: #fff; border: 3px solid var(--al-line); border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, .15);
+}
+.al-menu::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -9px; border: 9px solid transparent; border-top-color: var(--al-line); }
+.al-menu button { padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-size: 14px; color: #444; }
+.al-menu button:hover { background: #eef6fa; }
+.al-mi { display: none; }
+@media (max-width: 720px) {
+  .al-dock { gap: 5px; padding: 6px 8px; bottom: 8px; }
+  .al-dock-btn { padding: 7px 11px; font-size: 13px; }
+  .al-hint { font-size: 12px; max-width: 90%; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-held .al-body { animation: none !important; }
+  .al-world { transition: none; }
+}
+
+/* ==================================================================
+   MII CHANNEL EXTRAS: camera from above, picked-up Miis up close,
+   dizzy after a shake, dozing off when nobody's around
+   ================================================================== */
+/* The camera looks down at the plaza from higher up, like on the Wii:
+   less sky, and the floor tiles seen more from above. */
+.al-floor::before { transform: rotateX(62deg); height: 330%; }
+.al-floor { perspective: 640px; }
+.al-c2 { top: 48%; }
+
+/* picked up: the shadow stays on the floor below it */
+.al-held .al-shadow { transition: none; }
+.al-held .al-tag { opacity: 1; }
+
+/* dizzy: little stars circle its head, and it wobbles */
+.al-dizzy .al-sprite::before {
+  content: ''; position: absolute; left: 50%; top: -4px; width: 6px; height: 6px; margin-left: -3px;
+  border-radius: 50%; background: #ffd23f; z-index: 3;
+  box-shadow: 22px 4px 0 #ffd23f, -22px 4px 0 #8fd3f4, 0 9px 0 #ff9ec4;
+  animation: al-stars .8s linear infinite;
+}
+@keyframes al-stars { from { transform: rotate(0) scaleY(.45) rotate(0); } to { transform: rotate(0) scaleY(.45) rotate(360deg); } }
+.al-dizzy .al-body { animation: al-dizzy 1s ease-in-out infinite !important; }
+@keyframes al-dizzy { 25% { transform: rotate(-5deg) translateX(-2px); } 75% { transform: rotate(5deg) translateX(2px); } }
+
+/* dozing: Zzz floats up, and it slowly breathes */
+.al-sleep .al-sprite::after {
+  content: 'z'; position: absolute; left: 62%; top: -2px; z-index: 3;
+  font-weight: 700; font-size: 16px; line-height: 1; color: #6fa8c8; pointer-events: none;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+  animation: al-zzz 2.2s ease-out infinite;
+}
+@keyframes al-zzz {
+  0% { transform: translate(0, 6px) scale(.6); opacity: 0; content: 'z'; }
+  20% { opacity: 1; }
+  50% { content: 'z z'; }
+  80% { content: 'z z Z'; opacity: 1; }
+  100% { transform: translate(14px, -26px) scale(1.15); opacity: 0; content: 'z z Z'; }
+}
+.al-sleep .al-body { animation: al-doze 3s ease-in-out infinite !important; }
+@keyframes al-doze { 50% { transform: scale(1.02, .97) rotate(1.5deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .al-dizzy .al-body, .al-sleep .al-body { animation: none !important; }
+  .al-dizzy .al-sprite::before, .al-sleep .al-sprite::after { animation: none; }
+}
+
+/* ==================================================================
+   CLOUDS SCENE (the default): your cloud picture behind the plaza,
+   a soft white Wii floor melting into it, glossy early-2000s bubble
+   buttons with icons only. Change the picture with skyImage in config.js.
+   ================================================================== */
+.al-svg { display: none; }
+.al-photo, .al-sparkles { display: none; }
+
+.al-scene-clouds .al-lobby {
+  background:
+    radial-gradient(30% 40% at 12% 22%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)),
+    radial-gradient(30% 40% at 88% 18%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)),
+    radial-gradient(60% 30% at 50% 100%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)),
+    linear-gradient(to bottom, #a9d4f2, #d6ebf9 30%, #eef7fd 55%, #cfe7f7 100%);
+}
+.al-scene-clouds .al-sky { display: none; }
+.al-scene-clouds .al-photo {
+  /* the sky picture (skyImage), drifting very slowly, melting into a soft haze at the horizon */
+  display: block; position: absolute; left: -6%; right: -6%; top: 0; height: calc(var(--al-horizon, 36%) + 14%);
+  background:
+    linear-gradient(to bottom, rgba(240, 248, 254, 0) 60%, rgba(240, 248, 254, .9)),
+    var(--al-sky-img) center 58% / cover no-repeat;
+  animation: al-sky-drift 80s ease-in-out infinite alternate;
+  filter: brightness(1.06) saturate(1.1);
+}
+@keyframes al-sky-drift { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+
+/* the floor: a glossy round platform floating in the clouds (early-2000s console menu style) */
+.al-stage-wrap { display: none; }
+.al-scene-clouds.al-floor-platform .al-floor { display: none; }
+.al-scene-clouds.al-floor-platform .al-stage-wrap { display: block; position: absolute; pointer-events: none; }
+.al-stage, .al-stage-edge, .al-stage-shadow { position: absolute; inset: 0; border-radius: 50%; }
+/* soft shadow on the clouds far below */
+.al-stage-shadow {
+  inset: 18% 6% -14% 6%;
+  background: radial-gradient(closest-side, rgba(40, 110, 170, .28), rgba(40, 110, 170, 0));
+  filter: blur(6px);
+}
+/* the platform's thick glassy aqua edge */
+.al-stage-edge {
+  transform: translateY(18px);
+  background: linear-gradient(to bottom, #9fe0fb 0%, #47b3ea 55%, #1f86c9 100%);
+  box-shadow: inset 0 -6px 10px rgba(0, 60, 120, .35), 0 8px 18px rgba(20, 90, 150, .25);
+}
+.al-stage-edge::after {                  /* a thin light line round the side, like a glowing strip */
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  box-shadow: inset 0 -9px 0 -6px rgba(220, 250, 255, .85);
+}
+/* the top you stand on: pearly white, lit from the front, with a glowing rim */
+.al-stage {
+  overflow: hidden; perspective: 520px; perspective-origin: 50% -40%;
+  background:
+    radial-gradient(70% 70% at 50% 62%, #ffffff 0%, #f6fbff 50%, #e2f3fc 78%, #c8e9f8 100%);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .95), inset 0 -10px 22px rgba(80, 170, 230, .28),
+              0 0 0 3px #8fd6f7, 0 0 22px 4px rgba(140, 215, 255, .7);
+}
+/* a perspective grid on the floor, fading out toward the back */
+.al-grid {
+  position: absolute; left: -60%; right: -60%; top: -10%; height: 260%;
+  transform-origin: 50% 0; transform: rotateX(58deg);
+  background:
+    repeating-linear-gradient(to right, rgba(70, 165, 220, .26) 0 2px, transparent 2px 70px),
+    repeating-linear-gradient(to bottom, rgba(70, 165, 220, .26) 0 2px, transparent 2px 70px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+}
+/* a glossy reflection across the top */
+.al-stage::after {
+  content: ''; position: absolute; left: 14%; top: 6%; width: 50%; height: 24%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0));
+  transform: rotate(-6deg);
+}
+/* a ring in the middle, like the Wii's center spot */
+.al-stage::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 34%; height: 30%; translate: -50% -50%;
+  border-radius: 50%; border: 3px solid rgba(110, 195, 240, .45);
+  box-shadow: 0 0 0 10px rgba(255, 255, 255, .5), 0 0 0 13px rgba(110, 195, 240, .25);
+}
+
+/* dreamy soft-focus edges, like an old TV ad */
+.al-scene-clouds .al-world::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4000;
+  background:
+    radial-gradient(120% 90% at 50% 45%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .55) 100%),
+    linear-gradient(to bottom, rgba(255, 255, 255, .25), rgba(255, 255, 255, 0) 18%);
+}
+
+/* twinkles in the sky */
+.al-scene-clouds .al-sparkles { display: block; position: absolute; inset: 0 0 60% 0; pointer-events: none; }
+.al-sparkles i {
+  position: absolute; width: 16px; height: 16px; opacity: 0;
+  background: #fff; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px rgba(140, 210, 255, .9));
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  animation: al-twinkle 4.5s ease-in-out infinite;
+}
+.al-sparkles i:nth-child(1) { left: 12%; top: 22%; animation-delay: -.4s; }
+.al-sparkles i:nth-child(2) { left: 31%; top: 58%; animation-delay: -1.9s; transform: scale(.7); }
+.al-sparkles i:nth-child(3) { left: 54%; top: 14%; animation-delay: -3.1s; }
+.al-sparkles i:nth-child(4) { left: 72%; top: 46%; animation-delay: -2.4s; transform: scale(.6); }
+.al-sparkles i:nth-child(5) { left: 88%; top: 20%; animation-delay: -.9s; }
+.al-sparkles i:nth-child(6) { left: 44%; top: 74%; animation-delay: -3.8s; transform: scale(.5); }
+@keyframes al-twinkle { 0%, 100% { opacity: 0; scale: .4; rotate: 0deg; } 45% { opacity: 1; scale: 1; rotate: 45deg; } 60% { opacity: 0; scale: .6; } }
+
+/* no instructions on top of the plaza */
+.al-scene-clouds .al-hint { display: none; }
+
+/* pointing at a Mii: a soft blue glow on the floor under it, like the Wii's highlight */
+.al-scene-clouds .al-hover:not(.al-held) .al-shadow {
+  background: radial-gradient(closest-side, rgba(80, 190, 245, .55), rgba(80, 190, 245, .2) 70%, rgba(80, 190, 245, 0));
+  width: 64px; height: 18px; margin-left: -32px; bottom: -7px;
+}
+.al-scene-clouds .al-tag {
+  background: linear-gradient(to bottom, #fff 0 50%, #eef8fd 50%); border-color: #bfe6f7;
+  box-shadow: 0 2px 6px rgba(40, 120, 170, .18);
+}
+
+/* the bar: a frosted glass capsule with glossy aqua bubbles */
+.al-scene-clouds .al-dock {
+  gap: 10px; padding: 8px 14px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .85), rgba(235, 247, 253, .7));
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 2px solid #fff; box-shadow: 0 6px 22px rgba(30, 110, 160, .22), inset 0 -2px 0 rgba(150, 205, 235, .5);
+}
+.al-scene-clouds .al-dock-sep { background: rgba(120, 180, 215, .35); height: 28px; }
+.al-scene-clouds .al-dock-btn,
+.al-scene-clouds .al-dock-btn.al-round {
+  width: 46px; height: 46px; padding: 0; justify-content: center; border-radius: 50%;
+  border: 2px solid #fff; color: #fff;
+  background: radial-gradient(120% 90% at 50% 110%, #b8f0ff 0, #4cc2f1 45%, #1f93d6 100%);
+  box-shadow: 0 3px 8px rgba(20, 110, 170, .35), inset 0 -3px 6px rgba(255, 255, 255, .35);
+  transition: transform .15s cubic-bezier(.3, 1.6, .5, 1), box-shadow .15s, filter .15s;
+}
+.al-scene-clouds .al-dock-btn::before {          /* the glossy shine on top */
+  left: 12%; top: 6%; width: 76%; height: 44%; border-radius: 50% 50% 45% 45%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .95), rgba(255, 255, 255, .15));
+  z-index: 1;
+}
+.al-scene-clouds .al-dock-btn::after { display: none; }
+.al-scene-clouds .al-dock-btn em, .al-scene-clouds .al-dock-btn .al-ico { display: none; }
+.al-scene-clouds .al-dock-btn .al-svg { display: block; position: relative; z-index: 0; width: 26px; height: 26px; }
+.al-scene-clouds .al-svg svg { width: 100%; height: 100%; fill: currentColor; filter: drop-shadow(0 1px 1px rgba(0, 60, 110, .45)); }
+.al-scene-clouds .al-dock-btn:hover:not(:disabled) { transform: scale(1.1); box-shadow: 0 0 0 4px rgba(120, 210, 250, .45), 0 4px 12px rgba(20, 110, 170, .35); }
+.al-scene-clouds .al-dock-btn:active:not(:disabled) { transform: scale(.92); }
+.al-scene-clouds .al-dock-btn.al-on { box-shadow: 0 0 0 4px rgba(255, 255, 255, .9), 0 0 0 7px rgba(60, 180, 240, .6); }
+.al-scene-clouds [data-act="party"] { background: radial-gradient(120% 90% at 50% 110%, #ffd6f0 0, #ff7cc8 45%, #e0449f 100%); }
+.al-scene-clouds [data-act="gather"] { background: radial-gradient(120% 90% at 50% 110%, #d8ffc8 0, #7fd858 45%, #45a92b 100%); }
+@media (max-width: 720px) {
+  .al-scene-clouds .al-dock { gap: 6px; padding: 6px 9px; }
+  .al-scene-clouds .al-dock-btn, .al-scene-clouds .al-dock-btn.al-round { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-scene-clouds .al-photo, .al-sparkles i { animation: none; }
+}
+
+/* ==================================================================
+   OTHER FLOORS for scene 'clouds' (pick one with floor: '...' in config.js)
+   ================================================================== */
+.al-scene-clouds:not(.al-floor-platform) .al-floor {
+  inset: var(--al-horizon, 36%) 0 0 0; perspective: 600px; perspective-origin: 50% 0;
+  background: none; overflow: hidden;
+}
+.al-scene-clouds:not(.al-floor-platform) .al-floor::before {
+  left: -120%; right: -120%; top: 0; height: 320%; transform-origin: 50% 0; transform: rotateX(74deg);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%); mask-image: linear-gradient(to bottom, transparent 0, #000 9%);
+}
+.al-scene-clouds:not(.al-floor-platform) .al-floor::after {  /* soft glow where the floor meets the sky */
+  display: block; height: 22%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0));
+}
+
+/* checker: a sky-blue and white checkerboard, like an early 3D game stage */
+.al-floor-checker .al-floor { background: #eaf6fd !important; }
+.al-floor-checker .al-floor::before {
+  background: repeating-conic-gradient(#ffffff 0 25%, #bfe5f9 0 50%) 0 0 / 160px 160px;
+}
+
+/* tiles: the Mii Channel's big soft white tiles with thin blue seams */
+.al-floor-tiles .al-floor { background: linear-gradient(#f2f8fc, #fff) !important; }
+.al-floor-tiles .al-floor::before {
+  background:
+    radial-gradient(70% 40% at 50% 12%, rgba(135, 206, 235, .18), rgba(135, 206, 235, 0)),
+    repeating-linear-gradient(to right, rgba(120, 175, 210, .3) 0 3px, transparent 3px 150px),
+    repeating-linear-gradient(to bottom, rgba(120, 175, 210, .3) 0 3px, transparent 3px 150px),
+    #fbfdff;
+}
+
+/* grass: your grass picture (floorImage), zoomed out and repeated.
+   EASY TO CHANGE: the 300px sets how big the grass is (smaller = finer grass). */
+.al-floor-grass .al-floor {
+  background: var(--al-floor-img) 0 0 / 300px auto repeat, #79bf4c !important;
+  border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+}
+.al-floor-grass .al-floor::before { display: none; }
+.al-floor-grass .al-floor::after {   /* a little haze on the far grass */
+  height: 22%;
+  background: linear-gradient(to bottom, rgba(235, 248, 255, .55), rgba(235, 248, 255, 0));
+}
+.al-floor-grass .al-shadow { background: radial-gradient(closest-side, rgba(20, 60, 10, .45), rgba(20, 60, 10, 0)); }
+
+/* glass: shiny aqua glass that reflects the sky and the Miis */
+.al-floor-glass .al-floor { background: linear-gradient(to bottom, #d4f0fd, #7fd0f2 60%, #4bb6e8) !important; }
+.al-floor-glass .al-floor::before {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%); mask-image: linear-gradient(to bottom, transparent 0, #000 12%);
+  background:
+    repeating-linear-gradient(to right, rgba(255, 255, 255, .35) 0 2px, transparent 2px 200px),
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, .35) 0 2px, transparent 2px 200px);
+}
+.al-floor-glass .al-floor::after {
+  height: 100%;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 30%),
+    linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .35) 42%, rgba(255, 255, 255, 0) 55%);
+}
+.al-floor-glass .al-sprite { -webkit-box-reflect: below -4px linear-gradient(transparent 55%, rgba(255, 255, 255, .45)); }
+.al-floor-glass .al-shadow { background: radial-gradient(closest-side, rgba(20, 90, 140, .35), rgba(20, 90, 140, 0)); }
