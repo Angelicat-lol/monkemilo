@@ -39,7 +39,7 @@
             max-width: 800px; 
             margin: 40px auto; 
         }
-
+ 
         .card-container { perspective: 1000px; width: 100%; height: 200px; cursor: pointer; }
         
         .mii-card { 
@@ -47,7 +47,7 @@
             text-align: center; 
             transform-style: preserve-3d;
         }
-
+ 
         .mii-card.flipped { 
             top: 50% !important; 
             left: 50% !important; 
@@ -58,28 +58,35 @@
             transform: translate(-50%, -50%) rotateY(180deg) !important; 
             border-radius: 24px !important;
         }
-
+ 
         .card-front, .card-back { 
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
             backface-visibility: hidden; border-radius: inherit; border: 4px solid #cbd2cb;
             background: white; padding: 10px; display: flex; flex-direction: column; 
             align-items: center; justify-content: center;
         }
+        .card-front, .card-back { -webkit-backface-visibility: hidden; }
         .card-back { transform: rotateY(180deg); background: #fdfdfd; padding: 20px; }
+        /* the front (and its badge) is fully hidden halfway through the flip so nothing shows
+           through the back; it comes straight back when the card closes */
+        .mii-card.flipped .card-front { visibility: hidden; transition: visibility 0s 0.4s; }
+        /* the back has its own readable badge, top left across from the X */
+        .card-back .exclusive-badge,
+        .card-back .exclusive-badge.unavailable { position: absolute; top: 15px; left: 20px; }
         
         .close-btn {
             position: absolute; top: 15px; right: 20px;
             font-size: 30px; cursor: pointer; color: #555; z-index: 10000;
         }
-
+ 
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
             background: rgba(0,0,0,0.6); z-index: 99990; display: none;
         }
-
+ 
         .mii-card img { width: 100px; height: 100px; object-fit: contain; margin-bottom: 6px; }
         .mii-card-name { font-size: 13px; font-weight: bold; color: #333; }
-        .mii-card img[src*="sheet.png"],
+        .mii-card img[src*="Sheet.png"],
         .mii-card img[src*="Polaroid.png"] {width: 145px; height: 145px;}
         .button {
             width: 150px; text-align: center; border-radius: 2rem; display: inline-block;
@@ -101,6 +108,7 @@
             z-index: 10;
         }
         .exclusive-badge.summer { background-color: #ffb03b; } 
+        .exclusive-badge.winter { background-color: #6fb7e6; } 
         .exclusive-badge.unavailable { background-color: #77a0bc; left:0px; position: relative; top:5px; border-radius: 15px;} 
         .unavailable-card img { filter: grayscale(40%) opacity(50%);}
         @font-face { font-family: 'WiiFont'; src: url('fonts/contm.ttf') format('truetype'); }
@@ -108,9 +116,9 @@
     </style>
 </head>
 <body>
-
+ 
     <div id="modal-overlay" class="modal-overlay" onclick="closeAll(event)"></div>
-
+ 
     <div class="controls" style="text-align:center;">
         <a href="index.html" class="button"><span class="text">Home</span></a>
     </div>
@@ -132,31 +140,32 @@
                     <li class="text"> Vanilla Maple</li>
                 </ul>
             <li class="text">  You can buy a polaroid here and skip the line! </li>
-
-
+ 
+ 
             <p class = "text" style ="text-align:center;">p.s this is the monke.milo website! Look around! </p>
         </ol>
-
+ 
     </div>
-
+ 
     
     <audio id="click-sound" src="assets/audios/click.wav"></audio>
     <audio id="hover-sound" src="assets/audios/click.wav"></audio>
-
+ 
     <div id="plaza-grid" class="plaza-grid"></div>
-
+ 
     <script>
         const items = [
             { img: "assets/menu/Milo.png", name: "THE MILO", price: "$8", desc: "Milo's goodness. Staff favorites. Izuzu MK matcha finished with the creamiest matcha creme top." },
             { img: "assets/menu/classic.png", name: "Classic Matcha", price: "$6", desc: "Can never go wrong with the classic. Perfect for first timers and pro matcha lovers." },
             { img: "assets/menu/strawberry.png", name: "Strawberry Matcha", price: "$7", desc: "Sweet and irresistisable home made strawberry jam AND syrup. Always and forever topped of with strawberry creme top." },
-          
-            { img: "assets/menu/Peach.png", name: "Peach Matcha", price: "$6.50", desc: "Peach season summer special. Thick and sweet homemade peach jam that will have you fishing for every last sip.", exclusive: "Summer Exclusive", season: "summer", isAvailable: true },
-            f   1
+            { img: "assets/menu/cornini.png", name: "고양이", price: "$7", desc: "Nutty black sesame base with watake marukyu koyamaen matcha.", exclusive: "Winter Exclusive", season: "Winter",  isAvailable: true },
             { img: "assets/menu/go bananas.png", name: "GO BANANAS Matcha", price: "$7", desc: "Banana pudding matcha! Homemade and topped of with a biscoff cookie." },
-            { img: "assets/menu/Chocobanana.png", name: "Chocobanana", price: "$2", desc: "Chocolate covered frozen banana. Choice of sprinkles or no sprinkles.", exclusive: "Summer Exclusive", season: "summer", isAvailable: true  },            
+ 
+            { img: "assets/menu/Saltbread.png", name: "Salt Bread", price: "$1.50", desc: "Super crispy and flaky on the outside. Soft and buttery on the inside. Best enjoyed with matcha.", exclusive: "Winter Exclusive", season: "winter", isAvailable: true },
+ 
+            { img: "assets/menu/Peach.png", name: "Peach Matcha", price: "$6.50", desc: "Peach season summer special. Thick and sweet homemade peach jam that will have you fishing for every last sip.", exclusive: "Summer Exclusive", season: "summer", isAvailable: false },
+            { img: "assets/menu/Chocobanana.png", name: "Chocobanana", price: "$2", desc: "Chocolate covered frozen banana. Choice of sprinkles or no sprinkles.", exclusive: "Summer Exclusive", season: "summer", isAvailable: false  },            
             
-            { img: "assets/menu/Saltbread.png", name: "Salt Bread", price: "$1.50", desc: "Super crispy and flaky on the outside. Soft and buttery on the inside. Best enjoyed with matcha.", exclusive: "Winter Exclusive", season: "winter", isAvailable: false },
             { img: "assets/menu/Polaroid.png", name: "Polaroid Pic", price: "$1.50", desc: "Poloroid pic for only $1.50. Sweet memory of monke.milo and TGM. Skip the line, buy it now. Save you recipt for proof of purchase. ", link:"https://square.link/u/lfw4iypJ"},
             
             { img: "assets/menu/BLuebrown.png", name: "m.m Sticker", price: "$1", desc: "Exclusive." },
@@ -167,21 +176,21 @@
             { img: "assets/menu/fatty.png", name: "Fatty Sticker", price: "$1", desc: "Extra plump." },
             { img: "assets/menu/smash.png", name: "Smash Sticker", price: "$1", desc: "Smashing it." },
             { img: "assets/menu/web.png", name: "Doodle Sticker", price: "$1", desc: "Milo Doodle." },
-            { img: "assets/menu/sheet.png", name: "Sticker Sheet", price: "$5", desc: "A sticker sheet with all stickers + extras in a mini size for all your sticker needs!" } 
+            { img: "assets/menu/Sheet.png", name: "Sticker Sheet", price: "$5", desc: "A sticker sheet with all stickers + extras in a mini size for all your sticker needs!" } 
         ];
-
+ 
         const grid = document.getElementById('plaza-grid');
         
         items.forEach((item, index) => {
             let badgeHTML = '';
             let unavailableClass = '';
-
+ 
             if (item.exclusive) {
                 if (item.isAvailable === false) {
                     badgeHTML = `<div class="exclusive-badge text unavailable">${item.exclusive} (Unavailable)</div>`;
                     unavailableClass = 'unavailable-card'; 
                 } else {
-                    badgeHTML = `<div class="exclusive-badge text ${item.season}">${item.exclusive}</div>`;
+                    badgeHTML = `<div class="exclusive-badge text ${(item.season || '').toLowerCase()}">${item.exclusive}</div>`;
                 }
             }
               let orderButtonHTML = '';
@@ -196,7 +205,7 @@
                     Sold Out
                 </button>`;
             }
-
+ 
             grid.innerHTML += `
             <div class="card-container" id="container-${index}" onclick="flipCard(this, ${index})">
                 <div class="mii-card" style="border-radius: 16px;">
@@ -208,6 +217,7 @@
                     </div>
                     <div class="card-back">
                         <div class="close-btn text" onclick="closeAll(event)">X</div>
+                        ${badgeHTML}
                         <img style="height:300px; width:300px" src="${item.img}"> 
                         <h3 class="text">${item.name}</h3>
                         <p class="text">${item.desc}</p>
@@ -226,11 +236,11 @@
                 });
             });
         });
-
+ 
         function adjustLastCardSpan() {
             const containers = document.querySelectorAll('.card-container');
             if (containers.length === 0) return;
-
+ 
             const lastContainer = containers[containers.length - 1];
             
             lastContainer.style.gridColumn = 'auto'; 
@@ -245,10 +255,10 @@
                 lastContainer.style.gridColumn = `span ${spanCount}`;
             }
         }
-
+ 
         adjustLastCardSpan();
         window.addEventListener('resize', adjustLastCardSpan);
-
+ 
         function flipCard(container, index) {
             const card = container.querySelector('.mii-card');
             if(!card || card.classList.contains('flipped')) return;
@@ -276,12 +286,12 @@
             card.style.transition = 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
             card.classList.add('flipped');
         }
-
+ 
         function closeAll(event) {
             if(event) event.stopPropagation();
             const card = document.querySelector('.mii-card.flipped');
             if(!card) return;
-
+ 
             card.classList.remove('flipped');
             card.style.transition = '';
             card.style.position = '';
@@ -291,15 +301,15 @@
             card.style.height = '';
             card.style.transform = '';
             card.style.zIndex = '';
-
+ 
             document.getElementById('modal-overlay').style.display = 'none';
-
+ 
             const origin = document.getElementById(card.dataset.origin);
             if (origin) {
                 origin.appendChild(card);
             }
         }
-
+ 
         function openCheckout(url) {
             const width = 450;
             const height = 650;
@@ -315,3 +325,4 @@
     </script>
 </body>
 </html>
+        
